@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🤝 POC: Testes de Contrato com Pact (Microserviços)
 
-## Getting Started
+Este projeto demonstra a implementação de **Contract Testing** entre um Frontend (Consumer) e uma API (Provider), garantindo que ambos se comuniquem corretamente antes de ir para produção.
 
-First, run the development server:
+## 🛠️ Tecnologias Utilizadas
+
+| Componente | Tecnologia |
+|-----------|-----------|
+| **Consumer** | Next.js (Frontend) |
+| **Provider** | Java (Backend API - *Em construção*) |
+| **Contract Broker** | Pact Broker (Docker) |
+| **Testes** | Jest + Pact JS |
+
+## 📋 Pré-requisitos
+
+- Node.js (v18+)
+- Docker & Docker Compose
+
+## 🚀 Como Rodar o Projeto
+
+### 1. Subir a Infraestrutura (Pact Broker)
+
+O "Cartório" de contratos precisa estar rodando para receber as validações.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker-compose up -d
+# O Broker ficará disponível em: http://localhost:9292
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Publicar Contratos
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Via script local:**
+```bash
+node publish.cjs
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Via Docker (Pact CLI):**
+```bash
+docker run --rm \
+    -v "${PWD}:/app" \
+    pactfoundation/pact-cli:latest \
+    publish /app/pacts \
+    --consumer-app-version 1.0.0 \
+    --broker-base-url http://host.docker.internal:9292 \
+    --tag dev
+```
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Desenvolvido para fins de estudo sobre Microserviços e Qualidade de Software.**
