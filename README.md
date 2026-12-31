@@ -1,50 +1,44 @@
-# 🤝 POC: Testes de Contrato com Pact (Microserviços)
+# Testes de contrato com Pact entre dois serviços
 
-Este projeto demonstra a implementação de **Contract Testing** entre um Frontend (Consumer) e uma API (Provider), garantindo que ambos se comuniquem corretamente antes de ir para produção.
+O frontend (Next.js) registra o que espera da API de pedidos. A API é verificada contra esse registro. Se alguém renomear um campo que a tela usa, o teste do provider falha antes da publicação.
 
-## 🛠️ Tecnologias Utilizadas
-
-| Componente | Tecnologia |
-|-----------|-----------|
-| **Consumer** | Next.js (Frontend) |
-| **Provider** | Java (Backend API - *Em construção*) |
-| **Contract Broker** | Pact Broker (Docker) |
-| **Testes** | Jest + Pact JS |
-
-## 📋 Pré-requisitos
-
-- Node.js (v18+)
-- Docker & Docker Compose
-
-## 🚀 Como Rodar o Projeto
-
-### 1. Subir a Infraestrutura (Pact Broker)
-
-O "Cartório" de contratos precisa estar rodando para receber as validações.
-
-```bash
-docker-compose up -d
-# O Broker ficará disponível em: http://localhost:9292
+```text
+consumer (Jest) ──gera──> contrato ──publica──> Pact Broker ──verifica──> provider
 ```
 
-### 2. Publicar Contratos
+## Como rodar
 
-**Via script local:**
+Requisitos: Node.js 22 e Docker (só para o broker).
+
 ```bash
-node publish.cjs
+npm ci
+npm test                 # gera o contrato e verifica o provider, sem broker
 ```
 
-**Via Docker (Pact CLI):**
+Com o broker:
+
 ```bash
-docker run --rm \
-    -v "${PWD}:/app" \
-    pactfoundation/pact-cli:latest \
-    publish /app/pacts \
-    --consumer-app-version 1.0.0 \
-    --broker-base-url http://host.docker.internal:9292 \
-    --tag dev
+docker compose up -d --wait
+npm run test:consumer
+npm run pact:publish
+PACT_BROKER_BASE_URL=http://localhost:9292 npm run test:provider
 ```
 
----
+Os contratos e o resultado da verificação aparecem em http://localhost:9292. No PowerShell, defina a variável antes: `$env:PACT_BROKER_BASE_URL="http://localhost:9292"`.
 
-**Desenvolvido para fins de estudo sobre Microserviços e Qualidade de Software.**
+Para ver a tela, rode `npm run provider` em um terminal e `npm run dev` em outro.
+
+## O que é testado
+
+| Teste | Arquivo |
+| --- | --- |
+| O frontend lê a lista de pedidos e trata a falha da API | `__tests__/consumer.test.ts` |
+| O provider cumpre o contrato | `__tests__/provider.test.ts` |
+| Um provider que renomeia `product` é reprovado | `__tests__/provider.test.ts` |
+
+## Limites
+
+- O provider é um servidor Node pequeno, com dados fixos. Uma versão em Java chegou a ser planejada e não foi feita.
+- O broker é local, sem autenticação e perde os dados ao ser removido. Um time usaria um broker compartilhado e o `can-i-deploy` antes de publicar.
+
+Uma versão ainda menor, sem frontend nem broker, está em [cdct-testing](https://github.com/bernardooduarte/cdct-testing).

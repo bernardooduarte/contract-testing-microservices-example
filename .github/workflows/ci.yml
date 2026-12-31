@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION: ${{ github.sha }}
+      GIT_BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:consumer
+      - run: docker compose up -d --wait
+      - run: npm run pact:publish
+      - name: Verifica o provider com o contrato do broker
+        run: npm run test:provider
+        env:
+          PACT_BROKER_BASE_URL: http://localhost:9292
+      - run: npm run build
